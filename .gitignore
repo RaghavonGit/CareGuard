@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+cgenv/
+*.egg-info/
+
+# Trained model artefacts (large binaries — regenerate with model/train.py)
+model/saved/*.pkl
+
+# Database
+backend/careguard.db
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# Env / secrets
+.env
+.env.local
+
+# Fine-tuning data (synthetic but never commit raw JSONL to public repos)
+llm/training_data/*.jsonl
+llm/training_data/hf_dataset/
+llm/training_data/checkpoints/
+llm/training_data/careguard-v1/
+
+# OS
+.DS_Store
+Thumbs.db
