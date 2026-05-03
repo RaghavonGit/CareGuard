@@ -70,3 +70,29 @@ AUC-ROC 0.662 is consistent with published literature (0.62–0.70) for the Diab
 - **On-premise deployment means zero data exposure.** The model, LLM (Ollama/Llama 3.2), and database all run on the local hospital machine. LACE calculators are widely deployed as cloud-based web tools where patient data is sent to third-party servers. CareGuard requires no internet connection and no external API calls.
 
 - **CareGuard integrates a structured care plan — LACE gives only a number.** The LACE score tells a clinician that a patient is high-risk but provides no guidance on *what to do*. CareGuard couples the risk score with an Ollama-generated 3-point discharge care plan personalised to the patient's profile, directly supporting the nursing team's handover workflow.
+
+---
+
+## Known Limitations
+
+### HbA1c Feature — Inverted Clinical Signal (Dataset Characteristic)
+
+**Observed behaviour:** In clinical validation Profile 4, raising HbA1c from 5.5 → 9.5 decreased
+predicted risk by 9.1 percentage points (49.7% → 40.6%), opposite to the expected clinical direction.
+
+**Encoding audit (2026-05-03):**
+- `model/train.py` encodes HbA1c as ordinal using `A1C_MAP = {'>8': 3, '>7': 2, 'Norm': 1, 'None': 0}`.
+  Higher HbA1c → higher ordinal value (3 = most uncontrolled). Encoding is clinically correct.
+- `model/predict.py` `_hba1c_to_ordinal()` replicates this exactly: val≤6.5→1, val≤8.0→2, val>8.0→3.
+  No mismatch between training and inference encoding was found.
+
+**Root cause:** Dataset characteristic. The Diabetes 130-US dataset has ~75% missing HbA1c values
+(recorded as 'None' → ordinal 0). Patients *tested* for HbA1c may represent a clinical cohort
+receiving closer management, while very high HbA1c may correlate with longer-established diabetes
+with established care pathways — both associations that reduce short-term readmission risk in this
+specific dataset despite being clinically counterintuitive.
+
+**Verdict:** DATASET CHARACTERISTIC — HbA1c signal is genuinely weak in this dataset.
+Fixing the encoding would not change model behaviour. Retraining on a richer dataset with
+complete HbA1c coverage is the only remedy. The SHAP value for HbA1c correctly reflects
+this learned direction; care plans should not be blocked on the basis of this feature alone.

@@ -493,9 +493,9 @@ PROMPT_TMPL = (
     "Patient: {name}\n"
     "Age: {age} | Primary Diagnosis: {diagnosis_name} ({diagnosis_code})\n"
     "Risk Level: {risk_level} ({probability}%)\n"
-    "Length of Stay: {los} days | Prior Admissions: {prior} | Medications: {meds}\n"
-    "HbA1c: {hba1c} ({hba1c_label}) | Discharge: {discharge_dest}\n"
-    "Insulin: {insulin_status}\n\n"
+    "Length of Stay: {los} days | Prior Admissions: {prior_admissions}\n"
+    "Medications: {medication_count} | Discharge: {discharge_dest}\n"
+    "HbA1c: {hba1c} ({hba1c_label}) | Insulin: {insulin_status}\n\n"
     "Top factors driving this prediction:\n"
     "1. {shap1_name} ({shap1_value}) — {shap1_direction} readmission risk\n"
     "2. {shap2_name} ({shap2_value}) — {shap2_direction} readmission risk\n"
@@ -506,7 +506,14 @@ PROMPT_TMPL = (
     "- Each bullet must address a different clinical concern\n"
     "- Use plain English a nurse can act on immediately\n"
     "- No generic advice — everything must be specific to this patient\n"
-    "- Maximum 40 words per bullet"
+    "- Reference {name} by name at least once\n"
+    "- Maximum 40 words per bullet\n\n"
+    "Bullets must cover these 4 domains in order:\n"
+    "1. Follow-up scheduling with specific timeframe and specialist\n"
+    "2. Glycaemic or medication management referencing actual HbA1c/meds\n"
+    "3. Patient self-management education for home\n"
+    "4. Escalation criteria — at least 2 specific symptoms to return to ED\n\n"
+    "Write only the 4 bullet points. No preamble. No summary sentence."
 )
 
 
@@ -522,9 +529,9 @@ def build_prompt(p):
         risk_level=p["risk_level"],
         probability=p["probability"],
         los=p["los"],
-        prior=p["prior"],
-        meds=p["meds"],
-        hba1c="{:.1f}".format(p["hba1c"]),
+        prior_admissions=p["prior"],
+        medication_count=p["meds"],
+        hba1c="{:.1f}%".format(p["hba1c"]),
         hba1c_label=hba1c_label(p["hba1c"]),
         discharge_dest=discharge_str(p["discharge_home"]),
         insulin_status=insulin_str(p["insulin"]),
